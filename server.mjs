@@ -8,6 +8,8 @@ const publicFiles = {
   '/': ['public/index.html', 'text/html'],
   '/style.css': ['public/style.css', 'text/css'],
   '/app.mjs': ['public/app.mjs', 'text/javascript'],
+  '/lessons.mjs': ['public/lessons.mjs', 'text/javascript'],
+  '/lesson-content.mjs': ['public/lesson-content.mjs', 'text/javascript'],
   '/hero.webp': ['public/hero.webp', 'image/webp']
 };
 const publicTopics = topics.map(({ questions, ...topic }) => ({

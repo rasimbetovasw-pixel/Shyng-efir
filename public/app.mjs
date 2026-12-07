@@ -1,4 +1,5 @@
 import { topics, modes } from '/topics.mjs';
+import { createLessonView } from '/lessons.mjs';
 
 const icons = {
   mountain: '<path d="m2 19 6-10 4 6 4-11 6 15H2Z"/><path d="m13.8 10 2.2 2 2.3-2"/>',
@@ -24,13 +25,20 @@ const icons = {
   back: '<path d="M20 12H4m6 6-6-6 6-6"/>',
   crown: '<path d="m3 7 4 4 5-6 5 6 4-4-2 12H5L3 7Z"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>'
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
+  book: '<path d="M12 7v14M12 7C9 4 6 4 3 5v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 2Z"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+  type: '<path d="M4 7V4h16v3m-8-3v16m-4 0h8"/>',
+  drop: '<path d="M12 2C8 8 5 10.5 5 15a7 7 0 0 0 14 0c0-4.5-3-7-7-13Z"/><path d="M8 15a4 4 0 0 0 4 4"/>',
+  map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15"/>'
 };
 const icon = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 const app = document.querySelector('#app');
 const modal = document.querySelector('#modal');
 const query = new URLSearchParams(location.search);
 const studentPage = query.has('join');
+const lessonRequested = !studentPage && (query.has('lessons') || query.has('lesson'));
+const learnerPage = lessonRequested && query.has('learn');
 const storageKey = studentPage ? 'shyng-player' : 'shyng-host';
 
 function readSession() {
@@ -43,7 +51,7 @@ function readSession() {
 
 let auth = readSession();
 let session = null;
-let pane = 'home';
+let pane = lessonRequested ? 'lessons' : 'home';
 let chosenTopic = 'percent';
 let chosenMode = 'raid';
 let audio = localStorage.getItem('shyng-audio') !== 'off';
@@ -62,12 +70,22 @@ const topicById = (id) => topics.find((topic) => topic.id === id);
 const logo = () => `<span class="logo-symbol">${icon('mountain', 23)}</span><span class="wordmark">ШЫҢ<span>-</span>ЭФИР<small>МЕКТЕП АРЕНАСЫ</small></span>`;
 const navItems = [
   { id: 'home', text: 'Битва алаңы', icon: 'grid' },
+  { id: 'lessons', text: 'Сынақ сабақтары', icon: 'book' },
   { id: 'battle', text: 'Менің битвам', icon: 'swords' },
   { id: 'report', text: 'Ертеңгі старт', icon: 'chart' }
 ];
 const navTitle = () => navItems.find((item) => item.id === pane).text;
 const soundButton = () => `<button type="button" class="icon-button sound-button" data-action="sound" aria-label="${audio ? 'Дыбысты өшіру' : 'Дыбысты қосу'}" title="${audio ? 'Дыбысты өшіру' : 'Дыбысты қосу'}">${icon(audio ? 'volume' : 'mute', 19)}</button>`;
 const primary = (action, label, glyph = 'arrow', attrs = '') => `<button type="button" class="primary-button" data-action="${action}" ${attrs}>${label}${icon(glyph, 18)}</button>`;
+const lessonView = lessonRequested ? createLessonView({ lessonId: query.get('lesson'), learner: learnerPage, topics, icon, primary }) : null;
+
+function navItem(item) {
+  const current = item.id === pane;
+  const attrs = `class="nav-item ${current ? 'current' : ''}" ${current ? 'aria-current="page"' : ''}`;
+  const content = `${icon(item.icon, 19)}<span>${item.text}</span>${current ? '<i></i>' : ''}`;
+  if (item.id === 'lessons') return `<a href="/?lessons=1" ${attrs}>${content}</a>`;
+  return `<button type="button" ${attrs} data-action="navigate" data-value="${item.id}">${content}</button>`;
+}
 
 function teacherShell(content) {
   return `<div class="shell">
@@ -75,7 +93,7 @@ function teacherShell(content) {
       <a href="/" class="brand" aria-label="Шың-Эфир">${logo()}</a>
       <div class="sidebar-content">
         <div class="nav-label">БАСҚАРУ</div>
-        <nav aria-label="Басқару">${navItems.map((item) => `<button type="button" class="nav-item ${pane === item.id ? 'current' : ''}" data-action="navigate" data-value="${item.id}" ${pane === item.id ? 'aria-current="page"' : ''}>${icon(item.icon, 19)}<span>${item.text}</span>${item.id === pane ? '<i></i>' : ''}</button>`).join('')}</nav>
+        <nav aria-label="Басқару">${navItems.map(navItem).join('')}</nav>
       </div>
       <div class="sidebar-bottom"><div class="system-status"><i></i><span>${session?.state === 'live' ? 'Раунд жүріп жатыр' : 'Арена дайын'}</span></div><div class="profile"><span class="profile-icon">${icon('school', 20)}</span><span><strong>Мұғалім</strong><small>Жүргізуші</small></span></div></div>
     </aside>
@@ -94,11 +112,11 @@ function dashboard() {
       <div class="hero-label">${icon('timer', 15)} 60 СЕКУНДТЫҚ РАУНД</div>
       <h1 id="hero-title">БИТВАНЫ <em>БАСТА.</em></h1>
       <p>Тақырыпты таңда. Сыныпты қос. Білімді жарысқа айналдыр.</p>
-      ${primary('create', `${icon('zap', 18)} Битва ашу`)}
+      <div class="hero-actions">${primary('create', `${icon('zap', 18)} Битва ашу`)}<a class="secondary-button" href="/?lessons=1">${icon('book', 18)} Сынақ сабақтары</a></div>
     </div>
   </section>
   <section class="topics-section" aria-labelledby="topics-heading">
-    <div class="section-heading"><div><h2 id="topics-heading">Тақырыпты таңда</h2><p>Сабаққа дайын 60 секундтық раундтар.</p></div><span class="section-count">3 ТАҚЫРЫП</span></div>
+    <div class="section-heading"><div><h2 id="topics-heading">Тақырыпты таңда</h2><p>Сабаққа дайын 60 секундтық раундтар.</p></div><span class="section-count">${topics.length} ТАҚЫРЫП</span></div>
     <div class="topic-grid">${topics.map((item) => `<button type="button" class="topic-card ${item.color} ${item.id === chosenTopic ? 'selected' : ''}" data-action="topic" data-value="${item.id}" aria-pressed="${item.id === chosenTopic}">
       <div class="topic-top"><span class="topic-icon">${icon(item.icon, 23)}</span><span class="topic-arrow">${icon('upRight', 17)}</span></div>
       <span class="subject">${item.subject}</span><strong>${item.name}</strong><span class="topic-meta">${icon('timer', 14)} 60 сек <span></span> ${item.questions.length} сұрақ</span>
@@ -153,11 +171,11 @@ function report(data) {
   </div>
   <div class="panel report-detail"><h2>Келесі сабақты осы жерден баста</h2>${needsPractice.length ? `<div class="question-stats">${needsPractice.map((q) => `<div><span>${q.text}</span><strong>${q.correct} / ${count}</strong></div>`).join('')}</div>` : '<p>Сынып барлық тапсырманы дұрыс орындады.</p>'}</div>
   ${players.length ? `<div class="panel report-detail"><h2>Оқушы нәтижелері</h2><div class="question-stats">${players.map((player) => `<div><span>${escapeText(player.name)}</span><strong>${player.answers.filter(Boolean).length} / ${total}</strong></div>`).join('')}</div></div>` : ''}
-  <div class="report-actions">${primary('create', 'Жаңа битва ашу', 'plus')}</div>`;
+  <div class="report-actions">${primary('create', 'Жаңа битва ашу', 'plus')}<a class="secondary-button" href="/?lesson=${topic}">${icon('book', 17)} Тақырыпты қайталау</a></div>`;
 }
 
 function studentShell(content) {
-  return `<div class="student-shell"><header class="student-top"><a href="/" class="brand" aria-label="Шың-Эфир">${logo()}</a>${soundButton()}</header><main class="student-main">${content}</main></div>`;
+  return `<div class="student-shell ${learnerPage ? 'learner-shell' : ''}"><header class="student-top"><a href="${learnerPage ? '/?join=' : '/'}" class="brand" aria-label="Шың-Эфир">${logo()}</a>${soundButton()}</header><main class="student-main">${content}</main></div>`;
 }
 
 function student() {
@@ -166,7 +184,7 @@ function student() {
     <form id="join-form"><label>Битва коды<input name="code" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" value="${escapeText(query.get('join'))}" placeholder="000000" required></label>
     <label>Есімің<input name="name" type="text" autocomplete="given-name" maxlength="24" placeholder="Есіміңді жаз" required></label>
     <button type="submit" class="primary-button" ${pending ? 'disabled' : ''}>Қосылу ${icon('arrow', 18)}</button></form>
-    ${backButton('leave')}
+    <div class="join-alternatives"><a class="back-button" href="/?lessons=1&learn=1">${icon('book', 17)} Сынақ сабақтары</a>${backButton('leave')}</div>
   </section>`;
   const topic = topicById(session.topic);
   if (session.state === 'lobby') return `<section class="panel state-card"><span class="state-icon">${icon('timer', 28)}</span><div class="eyebrow">${topic.name}</div><h1>Аренаға қош келдің, ${escapeText(session.player.name)}!</h1><p>Мұғалім раундты бастағанда тапсырмалар осында шығады.</p><span class="badge"><i></i> ${session.count} оқушы қосылды</span></section>`;
@@ -205,7 +223,9 @@ function render(force = false) {
   const signature = JSON.stringify([pane, chosenTopic, chosenMode, audio, view, word, mobileNav]);
   if (!force && signature === lastRender) { updateClocks(); return; }
   lastRender = signature;
-  app.innerHTML = studentPage ? studentShell(student()) : teacherShell(pane === 'home' ? dashboard() : pane === 'battle' ? battle() : report(lastReport));
+  const content = studentPage ? student() : pane === 'lessons' ? lessonView.render() : pane === 'home' ? dashboard() : pane === 'battle' ? battle() : report(lastReport);
+  app.innerHTML = studentPage || learnerPage ? studentShell(content) : teacherShell(content);
+  if (pane === 'lessons') lessonView.restoreFilters(app);
 }
 
 function setSession(next) {
@@ -300,7 +320,7 @@ async function submitAnswer(answer) {
 }
 
 async function poll() {
-  if (!auth || pollInFlight || pending) return;
+  if (!auth || pollInFlight || pending || pane === 'lessons') return;
   pollInFlight = true;
   const current = auth;
   const observedMutation = mutation;
@@ -325,11 +345,31 @@ document.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const { action, value } = button.dataset;
-  if (action === 'navigate') { pane = value; mobileNav = false; render(); window.scrollTo(0, 0); }
+  if (action === 'navigate') {
+    if (pane === 'lessons') history.replaceState(null, '', '/');
+    pane = value;
+    mobileNav = false;
+    render();
+    window.scrollTo(0, 0);
+  }
   if (action === 'menu') { mobileNav = !mobileNav; render(); }
   if (action === 'topic') { chosenTopic = value; render(); app.querySelector(`[data-action="topic"][data-value="${value}"]`)?.focus({ preventScroll: true }); }
   if (action === 'mode') { chosenMode = value; render(); app.querySelector(`[data-action="mode"][data-value="${value}"]`)?.focus({ preventScroll: true }); }
   if (action === 'create' && !modal.open) createDialog();
+  if (action === 'lesson-battle' && !modal.open) {
+    chosenTopic = value;
+    createDialog();
+  }
+  if (pane === 'lessons' && action.startsWith('lesson-') && action !== 'lesson-battle') {
+    const next = lessonView.advance(action, value);
+    if (!next) return;
+    if (next.correct !== undefined) {
+      prepareAudio();
+      playSound(next.correct);
+    }
+    render(true);
+    app.querySelector(next.focus)?.focus();
+  }
   if (action === 'close') modal.close();
   if (action === 'sound') {
     audio = !audio;
@@ -365,6 +405,10 @@ document.addEventListener('click', async (event) => {
   if (action === 'send-word') { prepareAudio(); await submitAnswer(word.map((i) => session.question.letters[i]).join('')); }
 });
 
+document.addEventListener('input', (event) => {
+  if (pane === 'lessons') lessonView.filter(event.target, app);
+});
+
 document.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (pending) return;
@@ -381,6 +425,7 @@ document.addEventListener('submit', async (event) => {
       chosenTopic = data.topic;
       chosenMode = data.mode;
       modal.close();
+      if (pane === 'lessons') history.replaceState(null, '', '/');
       pane = 'battle';
       window.scrollTo(0, 0);
     } else if (form.id === 'join-form') {
