@@ -1,11 +1,11 @@
-import { lessons } from '/lesson-content.mjs';
+import { lessons } from './lesson-content.mjs';
 
 export function createLessonView({ lessonId, learner, topics, icon, primary }) {
   const catalog = lessons.map((lesson) => ({ ...lesson, topic: topics.find((topic) => topic.id === lesson.id) }));
   const lesson = catalog.find((item) => item.id === lessonId);
   const learnerQuery = learner ? '&learn=1' : '';
-  const catalogUrl = '/?lessons=1' + learnerQuery;
-  const lessonUrl = (id) => '/?lesson=' + id + learnerQuery;
+  const catalogUrl = './?lessons=1' + learnerQuery;
+  const lessonUrl = (id) => './?lesson=' + id + learnerQuery;
   let search = '';
   let subject = '';
   let showTheory = false;

@@ -1,5 +1,8 @@
-import { topics, modes } from '/topics.mjs';
-import { createLessonView } from '/lessons.mjs';
+import { topics, modes } from '../topics.mjs';
+import { createLessonView } from './lessons.mjs';
+
+const demo = document.documentElement.dataset.runtime === 'static';
+const demoRequest = demo ? (await import('./demo.mjs')).createDemoTransport(topics, modes) : null;
 
 const icons = {
   mountain: '<path d="m2 19 6-10 4 6 4-11 6 15H2Z"/><path d="m13.8 10 2.2 2 2.3-2"/>',
@@ -83,14 +86,14 @@ function navItem(item) {
   const current = item.id === pane;
   const attrs = `class="nav-item ${current ? 'current' : ''}" ${current ? 'aria-current="page"' : ''}`;
   const content = `${icon(item.icon, 19)}<span>${item.text}</span>${current ? '<i></i>' : ''}`;
-  if (item.id === 'lessons') return `<a href="/?lessons=1" ${attrs}>${content}</a>`;
+  if (item.id === 'lessons') return `<a href="./?lessons=1" ${attrs}>${content}</a>`;
   return `<button type="button" ${attrs} data-action="navigate" data-value="${item.id}">${content}</button>`;
 }
 
 function teacherShell(content) {
   return `<div class="shell">
     <aside class="sidebar ${mobileNav ? 'open' : ''}">
-      <a href="/" class="brand" aria-label="Шың-Эфир">${logo()}</a>
+      <a href="./" class="brand" aria-label="Шың-Эфир">${logo()}</a>
       <div class="sidebar-content">
         <div class="nav-label">БАСҚАРУ</div>
         <nav aria-label="Басқару">${navItems.map(navItem).join('')}</nav>
@@ -99,7 +102,7 @@ function teacherShell(content) {
     </aside>
     ${mobileNav ? '<button type="button" class="nav-scrim" data-action="menu" aria-label="Мәзірді жабу"></button>' : ''}
     <div class="workspace">
-      <header class="topbar"><div class="breadcrumb"><button type="button" class="icon-button mobile-menu" data-action="menu" aria-label="Мәзір">${icon('menu')}</button><span>Мұғалім панелі</span>${icon('chevron', 14)}<strong>${navTitle()}</strong></div><div class="top-actions">${soundButton()}<a class="secondary-button student-switch" href="/?join=">${icon('users', 17)}<span>Оқушы экраны</span>${icon('upRight', 15)}</a></div></header>
+      <header class="topbar"><div class="breadcrumb"><button type="button" class="icon-button mobile-menu" data-action="menu" aria-label="Мәзір">${icon('menu')}</button><span>Мұғалім панелі</span>${icon('chevron', 14)}<strong>${navTitle()}</strong></div><div class="top-actions">${soundButton()}<a class="secondary-button student-switch" href="./?join=">${icon('users', 17)}<span>Оқушы экраны</span>${icon('upRight', 15)}</a></div></header>
       <main id="main" class="main-content">${content}</main>
     </div>
   </div>`;
@@ -112,7 +115,7 @@ function dashboard() {
       <div class="hero-label">${icon('timer', 15)} 60 СЕКУНДТЫҚ РАУНД</div>
       <h1 id="hero-title">БИТВАНЫ <em>БАСТА.</em></h1>
       <p>Тақырыпты таңда. Сыныпты қос. Білімді жарысқа айналдыр.</p>
-      <div class="hero-actions">${primary('create', `${icon('zap', 18)} Битва ашу`)}<a class="secondary-button" href="/?lessons=1">${icon('book', 18)} Сынақ сабақтары</a></div>
+      <div class="hero-actions">${primary('create', `${icon('zap', 18)} Битва ашу`)}<a class="secondary-button" href="./?lessons=1">${icon('book', 18)} Сынақ сабақтары</a></div>
     </div>
   </section>
   <section class="topics-section" aria-labelledby="topics-heading">
@@ -142,7 +145,7 @@ function battle() {
   ${session.mode === 'storm' && session.state === 'live' ? boss(session.boss) : ''}
   <div class="live-grid">
     <section class="panel"><h2>${session.state === 'lobby' ? 'Сыныпты қос' : 'Сұрақтар'}</h2>
-    ${session.state === 'lobby' ? `<p>Оқушыларға сілтемені немесе кодты жібер.</p><div class="join-code">${session.code}</div><div class="lobby-actions"><button class="secondary-button" data-action="copy">${icon('copy', 17)} Сілтемені көшіру</button><a class="secondary-button" href="/?join=${session.code}" target="_blank" rel="noopener">Оқушы ретінде ашу ${icon('upRight', 16)}</a></div>` : `<div class="question-stats">${session.questions.map((q, i) => `<div><span>${i + 1}. ${q.text}</span><strong>${q.correct} / ${q.tried}</strong></div>`).join('')}</div>`}
+    ${session.state === 'lobby' ? `<p>${demo ? 'Демо битва осы браузердің екі қойындысында ойналады. Оқушы экранын ашып, есім енгіз де, осы қойындыға оралып раундты баста.' : 'Оқушыларға сілтемені немесе кодты жібер.'}</p><div class="join-code">${session.code}</div><div class="lobby-actions">${demo ? '' : `<button class="secondary-button" data-action="copy">${icon('copy', 17)} Сілтемені көшіру</button>`}<a class="secondary-button" href="./?join=${session.code}" target="_blank" rel="noopener">Оқушы ретінде ашу ${icon('upRight', 16)}</a></div>` : `<div class="question-stats">${session.questions.map((q, i) => `<div><span>${i + 1}. ${q.text}</span><strong>${q.correct} / ${q.tried}</strong></div>`).join('')}</div>`}
     </section>
     <section class="panel"><h2>Қатысушылар <span class="counter">${session.count}</span></h2>
       <div class="participant-list">${session.players.length ? session.players.map((player) => `<div class="participant"><span class="avatar">${escapeText(player.name.slice(0, 1).toUpperCase())}</span><strong>${escapeText(player.name)}</strong><span class="player-progress">${player.answers.map((correct) => `<i class="${correct ? 'good' : 'miss'}" title="${correct ? 'Дұрыс жауап' : 'Қате жауап'}"></i>`).join('')}</span></div>`).join('') : '<p>Оқушылардың қосылуын күтіп тұрмыз.</p>'}</div>
@@ -171,20 +174,20 @@ function report(data) {
   </div>
   <div class="panel report-detail"><h2>Келесі сабақты осы жерден баста</h2>${needsPractice.length ? `<div class="question-stats">${needsPractice.map((q) => `<div><span>${q.text}</span><strong>${q.correct} / ${count}</strong></div>`).join('')}</div>` : '<p>Сынып барлық тапсырманы дұрыс орындады.</p>'}</div>
   ${players.length ? `<div class="panel report-detail"><h2>Оқушы нәтижелері</h2><div class="question-stats">${players.map((player) => `<div><span>${escapeText(player.name)}</span><strong>${player.answers.filter(Boolean).length} / ${total}</strong></div>`).join('')}</div></div>` : ''}
-  <div class="report-actions">${primary('create', 'Жаңа битва ашу', 'plus')}<a class="secondary-button" href="/?lesson=${topic}">${icon('book', 17)} Тақырыпты қайталау</a></div>`;
+  <div class="report-actions">${primary('create', 'Жаңа битва ашу', 'plus')}<a class="secondary-button" href="./?lesson=${topic}">${icon('book', 17)} Тақырыпты қайталау</a></div>`;
 }
 
 function studentShell(content) {
-  return `<div class="student-shell ${learnerPage ? 'learner-shell' : ''}"><header class="student-top"><a href="${learnerPage ? '/?join=' : '/'}" class="brand" aria-label="Шың-Эфир">${logo()}</a>${soundButton()}</header><main class="student-main">${content}</main></div>`;
+  return `<div class="student-shell ${learnerPage ? 'learner-shell' : ''}"><header class="student-top"><a href="${learnerPage ? './?join=' : './'}" class="brand" aria-label="Шың-Эфир">${logo()}</a>${soundButton()}</header><main class="student-main">${content}</main></div>`;
 }
 
 function student() {
   if (!session) return `<section class="panel join-panel">
-    <span class="state-icon">${icon('users', 27)}</span><h1>Битваға қосыл</h1><p>Мұғалім берген алты таңбалы кодты енгіз.</p>
+    <span class="state-icon">${icon('users', 27)}</span><h1>Битваға қосыл</h1><p>${demo ? 'Осы браузерде ашылған демо битваның алты таңбалы кодын енгіз.' : 'Мұғалім берген алты таңбалы кодты енгіз.'}</p>
     <form id="join-form"><label>Битва коды<input name="code" type="text" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" value="${escapeText(query.get('join'))}" placeholder="000000" required></label>
     <label>Есімің<input name="name" type="text" autocomplete="given-name" maxlength="24" placeholder="Есіміңді жаз" required></label>
     <button type="submit" class="primary-button" ${pending ? 'disabled' : ''}>Қосылу ${icon('arrow', 18)}</button></form>
-    <div class="join-alternatives"><a class="back-button" href="/?lessons=1&learn=1">${icon('book', 17)} Сынақ сабақтары</a>${backButton('leave')}</div>
+    <div class="join-alternatives"><a class="back-button" href="./?lessons=1&learn=1">${icon('book', 17)} Сынақ сабақтары</a>${backButton('leave')}</div>
   </section>`;
   const topic = topicById(session.topic);
   if (session.state === 'lobby') return `<section class="panel state-card"><span class="state-icon">${icon('timer', 28)}</span><div class="eyebrow">${topic.name}</div><h1>Аренаға қош келдің, ${escapeText(session.player.name)}!</h1><p>Мұғалім раундты бастағанда тапсырмалар осында шығады.</p><span class="badge"><i></i> ${session.count} оқушы қосылды</span></section>`;
@@ -243,7 +246,12 @@ function saveAuth(result) {
 }
 
 async function request(path, { method = 'GET', data, key } = {}) {
-  const response = await fetch('/api/sessions' + path, {
+  if (demoRequest) {
+    const result = await demoRequest(path, { method, data, key });
+    if (result.status < 400) return result.data;
+    throw Object.assign(new Error(result.data.error), { status: result.status });
+  }
+  const response = await fetch('./api/sessions' + path, {
     method,
     headers: { ...(data ? { 'Content-Type': 'application/json' } : {}), ...(key ? { Authorization: key } : {}) },
     body: data ? JSON.stringify(data) : undefined
@@ -346,7 +354,7 @@ document.addEventListener('click', async (event) => {
   if (!button) return;
   const { action, value } = button.dataset;
   if (action === 'navigate') {
-    if (pane === 'lessons') history.replaceState(null, '', '/');
+    if (pane === 'lessons') history.replaceState(null, '', './');
     pane = value;
     mobileNav = false;
     render();
@@ -378,10 +386,10 @@ document.addEventListener('click', async (event) => {
     if (audio) setTimeout(() => playSound(true), 80);
     render();
   }
-  if (action === 'leave') location.href = '/';
-  if (action === 'leave-student') { sessionStorage.removeItem(storageKey); location.href = '/?join='; }
+  if (action === 'leave') location.href = './';
+  if (action === 'leave-student') { sessionStorage.removeItem(storageKey); location.href = './?join='; }
   if (action === 'copy') {
-    const link = location.origin + '/?join=' + session.code;
+    const link = new URL('./?join=' + session.code, location.href).href;
     try { await navigator.clipboard.writeText(link); notify('Сілтеме көшірілді.', 'positive'); }
     catch { modal.innerHTML = '<div class="dialog-heading"><h2>Қосылу сілтемесі</h2><button class="icon-button" data-action="close" aria-label="Жабу">' + icon('x') + '</button></div><input aria-label="Қосылу сілтемесі" readonly>'; modal.querySelector('input').value = link; modal.showModal(); modal.querySelector('input').select(); }
   }
@@ -425,12 +433,12 @@ document.addEventListener('submit', async (event) => {
       chosenTopic = data.topic;
       chosenMode = data.mode;
       modal.close();
-      if (pane === 'lessons') history.replaceState(null, '', '/');
+      if (pane === 'lessons') history.replaceState(null, '', './');
       pane = 'battle';
       window.scrollTo(0, 0);
     } else if (form.id === 'join-form') {
       saveAuth(await request('/' + data.code + '/join', { method: 'POST', data: { name: data.name } }));
-      history.replaceState(null, '', '/?join=' + auth.code);
+      history.replaceState(null, '', './?join=' + auth.code);
     }
     render();
   } catch (error) { notify(error.message, 'negative'); } finally { pending = false; submit.disabled = false; }
